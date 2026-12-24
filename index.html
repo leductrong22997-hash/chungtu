@@ -8,9 +8,9 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Chứng từ">
-<link rel="manifest" href="manifest.webmanifest">
-<link rel="apple-touch-icon" href="icon-180.png">
-<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="manifest" href="manifest.webmanifest?v=2">
+<link rel="apple-touch-icon" href="icon-180.png?v=2">
+<link rel="icon" type="image/png" href="icon-192.png?v=2">
 <style>
 :root{color-scheme:light;--ink:#4b1528;--deep:#a32f5a;--hot:#c93d70;--soft:#fff3f7}
 *{box-sizing:border-box;min-width:0}
@@ -37,14 +37,14 @@ li::before{content:counter(a);flex:none;width:28px;height:28px;border-radius:50%
 #wait{position:absolute;inset:0;background:var(--soft);z-index:2;display:flex}
 </style></head><body>
 
-<main class="v" id="land" hidden><img src="icon-192.png" alt=""><h1>Tiếp nhận chứng từ</h1><p>Làm 1 lần, sau đó bấm biểu tượng để mở app.</p>
+<main class="v" id="land" hidden><img src="icon-192.png?v=2" alt=""><h1>Tiếp nhận chứng từ</h1><p>Làm 1 lần, sau đó bấm biểu tượng để mở app.</p>
 <button class="b" id="inst" hidden>Thêm app vào điện thoại</button>
 <div class="seg"><button id="ip">iPhone</button><button id="an">Android</button></div><ol id="how"></ol>
 <button class="t" id="direct">Vào app luôn, không cần thêm</button></main>
 
-<main class="v" id="zalo" hidden><img src="icon-192.png" alt=""><h1>Mở bằng trình duyệt để thêm app</h1><p>Bấm dấu ••• ở góc trên, chọn mở bằng trình duyệt.</p><p>Hoặc sao chép link này rồi dán vào Safari (iPhone) hay Chrome (Android):</p><p class="u" id="url"></p><button class="b" id="cp">Sao chép link</button><button class="t" id="direct2">Vào app luôn, không cần thêm</button></main>
+<main class="v" id="zalo" hidden><img src="icon-192.png?v=2" alt=""><h1>Mở bằng trình duyệt để thêm app</h1><p>Bấm dấu ••• ở góc trên, chọn mở bằng trình duyệt.</p><p>Hoặc sao chép link này rồi dán vào Safari (iPhone) hay Chrome (Android):</p><p class="u" id="url"></p><button class="b" id="cp">Sao chép link</button><button class="t" id="direct2">Vào app luôn, không cần thêm</button></main>
 
-<div id="app" hidden><div id="wait"><div class="v"><img src="icon-192.png" alt=""><h1>Tiếp nhận chứng từ</h1><p id="msg" role="status">Đang mở app…</p><button class="b" id="again" hidden>Thử lại</button><a class="b" id="open" hidden rel="noreferrer">Mở app trực tiếp</a></div></div></div>
+<div id="app" hidden><div id="wait"><div class="v"><img src="icon-192.png?v=2" alt=""><h1>Tiếp nhận chứng từ</h1><p id="msg" role="status">Đang mở app…</p><button class="b" id="again" hidden>Thử lại</button><a class="b" id="open" hidden rel="noreferrer">Mở app trực tiếp</a></div></div></div>
 
 <noscript><p class="v">Vui lòng bật JavaScript để mở app.</p></noscript>
 <script>
