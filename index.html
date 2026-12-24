@@ -60,7 +60,10 @@ const start=()=>{show('app');if(started)return;
  if(navigator.onLine===false){$('msg').textContent='Chưa có mạng. Vui lòng bật Wi-Fi hoặc 4G rồi bấm Thử lại.';$('again').hidden=false;return}
  $('msg').textContent='Đang mở app…';$('again').hidden=true;started=true;
  $('open').href=APP;
- const f=document.createElement('iframe');f.title='Tiếp nhận chứng từ';f.allow='camera; clipboard-write; web-share; fullscreen';
+ const f=document.createElement('iframe');f.title='Tiếp nhận chứng từ';
+ // Mở app không kèm tài khoản Google, tránh lỗi "không thể mở tệp" khi máy đăng nhập nhiều tài khoản.
+ f.credentialless=true;
+ f.allow='camera; clipboard-write; web-share; fullscreen';
  const slow=setTimeout(()=>{$('msg').textContent='Mạng hơi chậm, vui lòng chờ thêm. Nếu vẫn không được, mở app trực tiếp.';$('open').hidden=false},12000);
  f.onload=()=>{clearTimeout(slow);$('wait').hidden=true};
  f.src=APP;$('app').append(f)};
