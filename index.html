@@ -34,7 +34,10 @@ li::before{content:counter(a);flex:none;width:28px;height:28px;border-radius:50%
 .u{background:#fff;border-radius:12px;padding:12px;overflow-wrap:anywhere;user-select:all;-webkit-user-select:all}
 #app{position:fixed;inset:0;background:var(--soft)}
 #app iframe{position:absolute;inset:0;width:100%;height:100%;border:0;background:var(--soft)}
-#wait{position:absolute;inset:0;background:var(--soft);z-index:2;display:flex}
+#wait,#lock,#ask{position:absolute;inset:0;background:var(--soft);z-index:2;display:flex;overflow:auto}
+#lock{z-index:3}#ask{z-index:4;background:#4b1528b3;align-items:flex-end}
+#ask>div{width:100%;max-width:480px;margin:0 auto;background:#fff;border-radius:28px 28px 0 0;padding:26px 22px calc(18px + env(safe-area-inset-bottom,0px));text-align:center;display:grid;gap:12px}
+#ask h2{margin:0;font-size:22px}.e{min-height:1.45em;color:var(--deep);font-weight:600}
 </style></head><body>
 
 <main class="v" id="land" hidden><img src="icon-192.png?v=2" alt=""><h1>Tiếp nhận chứng từ</h1><p>Làm 1 lần, sau đó bấm biểu tượng để mở app.</p>
@@ -44,7 +47,9 @@ li::before{content:counter(a);flex:none;width:28px;height:28px;border-radius:50%
 
 <main class="v" id="zalo" hidden><img src="icon-192.png?v=2" alt=""><h1>Mở bằng trình duyệt để thêm app</h1><p>Bấm dấu ••• ở góc trên, chọn mở bằng trình duyệt.</p><p>Hoặc sao chép link này rồi dán vào Safari (iPhone) hay Chrome (Android):</p><p class="u" id="url"></p><button class="b" id="cp">Sao chép link</button><button class="t" id="direct2">Vào app luôn, không cần thêm</button></main>
 
-<div id="app" hidden><div id="wait"><div class="v"><img src="icon-192.png?v=2" alt=""><h1>Tiếp nhận chứng từ</h1><p id="msg" role="status">Đang mở app…</p><button class="b" id="again" hidden>Thử lại</button><a class="b" id="open" hidden rel="noreferrer">Mở app trực tiếp</a></div></div></div>
+<div id="app" hidden><div id="wait"><div class="v"><img src="icon-192.png?v=2" alt=""><h1>Tiếp nhận chứng từ</h1><p id="msg" role="status">Đang mở app…</p><button class="b" id="again" hidden>Thử lại</button><a class="b" id="open" hidden rel="noreferrer">Mở app trực tiếp</a></div></div>
+<div id="lock" hidden><div class="v"><img src="icon-192.png?v=2" alt=""><h1>Chào Bích Mùi</h1><p>Tiếp nhận chứng từ</p><p class="e" id="lmsg" role="status"></p><button class="b" id="bio"></button><button class="t" id="usepin">Dùng mã PIN</button><button class="t" id="reload" hidden>Tải lại</button><a class="t" id="open2" hidden rel="noreferrer">Mở app trực tiếp</a></div></div>
+<div id="ask" hidden role="dialog" aria-modal="true" aria-labelledby="askt"><div><h2 id="askt"></h2><p>Lần sau không cần gõ mã PIN. Điện thoại tự kiểm tra, app không nhận hay lưu khuôn mặt, vân tay của bạn.</p><p class="e" id="amsg" role="status"></p><button class="b" id="yes"></button><button class="t" id="later">Để sau</button></div></div></div>
 
 <noscript><p class="v">Vui lòng bật JavaScript để mở app.</p></noscript>
 <script>
@@ -55,12 +60,62 @@ const $=i=>document.getElementById(i),ua=navigator.userAgent;
 const how={ip:['Mở trang này bằng Safari','Bấm nút Chia sẻ (ô vuông có mũi tên lên). Không thấy thì bấm ••• trước','Kéo xuống, chọn “Thêm vào MH chính”, bấm Thêm'],an:['Mở trang này bằng Chrome','Bấm dấu ⋮ ở góc trên','Chọn “Thêm vào màn hình chính” hoặc “Cài đặt ứng dụng”, rồi xác nhận']};
 const show=i=>['land','zalo','app'].forEach(x=>$(x).hidden=x!==i);
 const os=o=>{$('ip').setAttribute('aria-pressed',o==='ip');$('an').setAttribute('aria-pressed',o==='an');$('how').replaceChildren(...how[o].map(t=>{const l=document.createElement('li'),s=document.createElement('span');s.textContent=t;l.append(s);return l}))};
-let started=false;
+let started=false,frame=null,peer=null,pend=null,mem='';
+/* ---- Mở bằng Face ID / vân tay ----
+   PIN được mã hóa bằng một khóa ngẫu nhiên. Khóa nằm trong mã khóa (passkey) của máy, chỉ trả ra sau khi máy xác nhận khuôn mặt/vân tay.
+   Trên máy chỉ lưu bản đã mã hóa, trong localStorage 'ct_bio'. */
+const isAn=/android/i.test(ua),NAME=isAn?'vân tay':'Face ID',HINT=isAn?'Kiểm tra máy đã cài vân tay và khóa màn hình.':'Vào Cài đặt, bật Chuỗi khóa iCloud (Mật khẩu) rồi thử lại.',KEY='ct_bio',APPORG=/^https:\/\/[a-z0-9-]+script\.googleusercontent\.com$/;
+const st={get(){try{const v=JSON.parse(localStorage.getItem(KEY));return v&&v.id&&v.iv&&v.ct?v:null}catch{return null}},set(v){try{localStorage.setItem(KEY,JSON.stringify(v));return true}catch{return false}},del(){try{localStorage.removeItem(KEY)}catch{}}};
+const b64=b=>btoa(String.fromCharCode(...new Uint8Array(b))),un=t=>Uint8Array.from(atob(t),c=>c.charCodeAt(0)),rnd=n=>crypto.getRandomValues(new Uint8Array(n));
+const aes=k=>crypto.subtle.importKey('raw',k,'AES-GCM',false,['encrypt','decrypt']);
+let canBio=false,busy=false,bioFail=false,usedPin=false,turn=0,ctl=null,wd=0;
+const bioReady=(async()=>{try{canBio=!!(self.PublicKeyCredential&&crypto.subtle&&await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable())}catch{}})();
+const inFrame=w=>{try{for(let i=0;w&&i<6;i++){if(frame&&w===frame.contentWindow)return true;if(w===w.parent)return false;w=w.parent}}catch{}return false};
+const send=()=>{if(peer&&pend!==null){peer.w.postMessage({ct:'login',pin:pend},peer.o);pend=null}};
+const enroll=async pin=>{const key=rnd(32),old=st.get(),day=new Date().toLocaleDateString('vi-VN');
+ const c=await navigator.credentials.create({publicKey:{challenge:rnd(32),rp:{name:'Tiếp nhận chứng từ'},user:{id:key,name:'Chứng từ '+day,displayName:'Tiếp nhận chứng từ'},pubKeyCredParams:[{type:'public-key',alg:-7},{type:'public-key',alg:-257}],authenticatorSelection:{authenticatorAttachment:'platform',residentKey:'required',requireResidentKey:true,userVerification:'required'},timeout:60000,attestation:'none'}});
+ const iv=rnd(12),ct=await crypto.subtle.encrypt({name:'AES-GCM',iv},await aes(key),new TextEncoder().encode(pin));
+ if(!st.set({id:b64(c.rawId),iv:b64(iv),ct:b64(ct)}))throw new Error('store');
+ if(old)try{const u=t=>t.replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');PublicKeyCredential.signalUnknownCredential?.({rpId:location.hostname,credentialId:u(old.id)})?.catch(()=>{})}catch{}};
+const unlock=async signal=>{const v=st.get();
+ const ask=list=>navigator.credentials.get({signal,publicKey:{challenge:rnd(32),allowCredentials:list,userVerification:'required',timeout:60000}});
+ let a=await ask(v.any?[]:[{type:'public-key',id:un(v.id),transports:['internal']}]);
+ if(!a.response.userHandle||!a.response.userHandle.byteLength){v.any=true;st.set(v);const e=new Error('again');e.name='Again';throw e}
+ if(b64(a.rawId)!==v.id){const e=new Error('other');e.name='Other';throw e}
+ if(!(new Uint8Array(a.response.authenticatorData)[32]&4))throw new Error('uv');
+ const pin=await crypto.subtle.decrypt({name:'AES-GCM',iv:un(v.iv)},await aes(a.response.userHandle),un(v.ct));
+ return new TextDecoder().decode(pin)};
+const lockMsg=t=>{$('lmsg').textContent=t||''};
+const stuck=on=>{$('reload').hidden=$('open2').hidden=!on};
+const watch=()=>{clearTimeout(wd);wd=setTimeout(()=>{if($('lock').hidden)return;pend=null;lockMsg('Chưa kết nối được. Kiểm tra mạng rồi thử lại.');stuck(!peer)},15000)};
+const tryBio=async auto=>{if(busy&&!ctl)return;if(ctl)ctl.abort();const my=++turn,c=ctl=new AbortController();lockMsg(auto?'':'Đang chờ '+NAME+'…');
+ try{const pin=await unlock(c.signal);if(my!==turn)return;bioFail=false;pend=pin;lockMsg('Đang vào app…');watch();send()}
+ catch(e){if(my!==turn)return;
+  if(e.name==='Again')lockMsg('Bấm '+NAME+' thêm một lần nữa giúp mình nha');
+  else if(e.name==='Other')lockMsg('Mã khóa vừa chọn không đúng, chọn mã khóa “Chứng từ” mới nhất nha');
+  else if(e.name==='OperationError'){bioFail=true;lockMsg('Cần bật lại '+NAME+'. Bấm Dùng mã PIN để vào.')}
+  else if(!auto){bioFail=true;lockMsg('Chưa nhận được '+NAME+'. Thử lại hoặc dùng mã PIN.')}}
+ finally{if(my===turn)ctl=null}};
+$('bio').textContent='Mở bằng '+NAME;$('askt').textContent='Lần sau mở bằng '+NAME+'?';$('yes').textContent='Bật '+NAME;
+$('bio').onclick=()=>tryBio(false);
+$('usepin').onclick=()=>{turn++;if(ctl)ctl.abort();ctl=null;clearTimeout(wd);pend=null;usedPin=true;$('lock').hidden=true;if(!peer){$('wait').hidden=false;$('msg').textContent='App chưa tải xong. Kiểm tra mạng rồi bấm Thử lại.';$('again').hidden=false;$('open').hidden=false}};
+$('reload').onclick=()=>location.reload();
+$('later').onclick=()=>{mem='';$('ask').hidden=true;try{localStorage.setItem('ct_later',String(Date.now()))}catch{}};
+$('yes').onclick=async()=>{if(busy)return;busy=true;$('amsg').textContent='';
+ try{await enroll(mem);mem='';bioFail=false;$('ask').hidden=true}catch(e){$('amsg').textContent='Chưa bật được '+NAME+'. '+HINT}finally{busy=false}};
+addEventListener('message',async e=>{const d=e.data;if(!d||typeof d!=='object'||!APPORG.test(e.origin)||!inFrame(e.source))return;
+ if(d.ct==='ready'){const againReady=!!peer;stuck(false);$('wait').hidden=true;if(againReady&&st.get()&&canBio&&pend===null){usedPin=false;lockMsg('');$('lock').hidden=false}peer={w:e.source,o:e.origin};e.source.postMessage({ct:'hello'},e.origin);send()}
+ else if(d.ct==='ok'){clearTimeout(wd);stuck(false);$('lock').hidden=true;lockMsg('');if(d.auto||typeof d.pin!=='string')return;await bioReady;
+  let l=0;try{l=+localStorage.getItem('ct_later')||0}catch{}
+  if(solo&&canBio&&(bioFail||(!st.get()&&Date.now()-l>7*864e5))){mem=d.pin;$('amsg').textContent='';$('ask').hidden=false}}
+ else if(d.ct==='bad'){clearTimeout(wd);if(d.wrong){st.del();$('lock').hidden=true}else if(!usedPin){$('lock').hidden=false;lockMsg('Chưa vào được: '+String(d.msg||'lỗi kết nối').slice(0,120)+' Thử lại sau ít phút nha.')}}});
+
 const start=()=>{show('app');if(started)return;
  if(navigator.onLine===false){$('msg').textContent='Chưa có mạng. Vui lòng bật Wi-Fi hoặc 4G rồi bấm Thử lại.';$('again').hidden=false;return}
  $('msg').textContent='Đang mở app…';$('again').hidden=true;started=true;
- $('open').href=APP;
- const f=document.createElement('iframe');f.title='Tiếp nhận chứng từ';
+ $('open').href=$('open2').href=APP;
+ if(st.get()){$('lock').hidden=false;bioReady.then(()=>{if(canBio)tryBio(true);else $('lock').hidden=true})}
+ const f=frame=document.createElement('iframe');f.referrerPolicy='strict-origin';f.title='Tiếp nhận chứng từ';
  // Mở app không kèm tài khoản Google, tránh lỗi "không thể mở tệp" khi máy đăng nhập nhiều tài khoản.
  f.credentialless=true;
  f.allow='camera; clipboard-write; web-share; fullscreen';
@@ -70,7 +125,8 @@ const start=()=>{show('app');if(started)return;
 const base=location.origin+location.pathname;
 $('url').textContent=base;
 $('ip').onclick=()=>os('ip');$('an').onclick=()=>os('an');
-$('direct').onclick=$('direct2').onclick=$('again').onclick=start;
+$('direct').onclick=$('direct2').onclick=start;
+$('again').onclick=()=>started?location.reload():start();
 addEventListener('online',()=>{if(!$('app').hidden&&!started)start()});
 $('cp').onclick=async()=>{let ok=false;try{await navigator.clipboard.writeText(base);ok=true}catch{const r=document.createRange();r.selectNodeContents($('url'));const s=getSelection();s.removeAllRanges();s.addRange(r);try{ok=document.execCommand('copy')}catch{}}
  $('cp').textContent=ok?'Đã sao chép':'Nhấn giữ link ở trên để sao chép';setTimeout(()=>$('cp').textContent='Sao chép link',2500)};
@@ -79,6 +135,6 @@ $('inst').onclick=async()=>{if(!ev)return;ev.prompt();await ev.userChoice;ev=nul
 addEventListener('appinstalled',()=>{$('inst').hidden=true});
 os(/android/i.test(ua)?'an':'ip');
 const solo=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true||new URLSearchParams(location.search).has('app');
-if(solo)start();else show(/zalo|FBAN|FBAV/i.test(ua)?'zalo':'land');
+if(top!==self)document.body.replaceChildren();else if(solo)start();else show(/zalo|FBAN|FBAV/i.test(ua)?'zalo':'land');
 }
 </script></body></html>
