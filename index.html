@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="vi"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tiếp nhận chứng từ</title>
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#f7b3c9">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Chứng từ">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+<style>
+:root{color-scheme:light;--ink:#4b1528;--deep:#a32f5a;--hot:#c93d70;--soft:#fff3f7}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--soft);color:var(--ink);font:16px/1.45 -apple-system,"Segoe UI",Roboto,sans-serif}
+h1{font-size:26px;line-height:1.15;margin:0}
+p{margin:0}
+button,a.b{font:inherit;cursor:pointer;touch-action:manipulation}
+button:focus-visible,a:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+[hidden]{display:none!important}
+.v{max-width:440px;min-height:100%;margin:auto;padding:28px 20px;text-align:center;display:flex;flex-direction:column;gap:14px;justify-content:center}
+.v img{width:104px;height:104px;border-radius:24px;margin:0 auto}
+.seg{display:grid;grid-template-columns:1fr 1fr;background:#f9d3df;border-radius:14px;padding:4px}
+.seg button{border:0;background:none;color:inherit;min-height:44px;border-radius:11px;font-weight:600}
+.seg button[aria-pressed=true]{background:#fff}
+ol{margin:0;padding:0;list-style:none;text-align:left;display:grid;gap:8px;counter-reset:a}
+li{counter-increment:a;display:flex;gap:12px;align-items:center;background:#fff;border-radius:14px;padding:11px 14px}
+li::before{content:counter(a);flex:none;width:28px;height:28px;border-radius:50%;background:var(--hot);color:#fff;font-weight:600;display:grid;place-items:center;font-size:15px}
+.b{display:grid;place-items:center;width:100%;min-height:50px;border:0;border-radius:25px;background:var(--hot);color:#fff;font-weight:600;text-decoration:none}
+.t{border:0;background:none;color:var(--deep);min-height:44px;font-weight:600;text-decoration:underline;text-underline-offset:3px;display:grid;place-items:center}
+.u{background:#fff;border-radius:12px;padding:12px;overflow-wrap:anywhere;user-select:all;-webkit-user-select:all}
+#app{position:fixed;inset:0;background:var(--soft)}
+#app iframe{position:absolute;inset:0;width:100%;height:100%;border:0;background:var(--soft)}
+#wait{position:absolute;inset:0;background:var(--soft);z-index:2;display:flex}
+</style></head><body>
+
+<main class="v" id="land" hidden><img src="icon-192.png" alt=""><h1>Tiếp nhận chứng từ</h1><p>Làm 1 lần, sau đó bấm biểu tượng để mở app.</p>
+<button class="b" id="inst" hidden>Thêm app vào điện thoại</button>
+<div class="seg"><button id="ip">iPhone</button><button id="an">Android</button></div><ol id="how"></ol>
+<button class="t" id="direct">Vào app luôn, không cần thêm</button></main>
+
+<main class="v" id="zalo" hidden><img src="icon-192.png" alt=""><h1>Mở bằng trình duyệt để thêm app</h1><p>Bấm dấu ••• ở góc trên, chọn mở bằng trình duyệt.</p><p>Hoặc sao chép link này rồi dán vào Safari (iPhone) hay Chrome (Android):</p><p class="u" id="url"></p><button class="b" id="cp">Sao chép link</button><button class="t" id="direct2">Vào app luôn, không cần thêm</button></main>
+
+<div id="app" hidden><div id="wait"><div class="v"><img src="icon-192.png" alt=""><h1>Tiếp nhận chứng từ</h1><p id="msg" role="status">Đang mở app…</p><a class="b" id="open" hidden rel="noreferrer">Mở app trực tiếp</a></div></div></div>
+
+<noscript><p class="v">Vui lòng bật JavaScript để mở app.</p></noscript>
+<script>
+{
+// Link triển khai của app Tiếp nhận chứng từ (Apps Script). Đổi app thì chỉ sửa dòng này.
+const APP='https://script.google.com/macros/s/AKfycbwGpcXPPvvSsFIA0d7I_LDrzSwqX_nDA-QfuY59jwncMcr7A02220ZgZOEnTwKWERroTw/exec';
+const $=i=>document.getElementById(i),ua=navigator.userAgent;
+const how={ip:['Mở trang này bằng Safari','Bấm nút Chia sẻ (ô vuông có mũi tên lên). Không thấy thì bấm ••• trước','Kéo xuống, chọn “Thêm vào MH chính”, bấm Thêm'],an:['Mở trang này bằng Chrome','Bấm dấu ⋮ ở góc trên','Chọn “Thêm vào màn hình chính” hoặc “Cài đặt ứng dụng”, rồi xác nhận']};
+const show=i=>['land','zalo','app'].forEach(x=>$(x).hidden=x!==i);
+const os=o=>{$('ip').setAttribute('aria-pressed',o==='ip');$('an').setAttribute('aria-pressed',o==='an');$('how').replaceChildren(...how[o].map(t=>{const l=document.createElement('li'),s=document.createElement('span');s.textContent=t;l.append(s);return l}))};
+let started=false;
+const start=()=>{show('app');if(started)return;started=true;
+ $('open').href=APP;
+ const f=document.createElement('iframe');f.title='Tiếp nhận chứng từ';f.allow='camera; clipboard-write; web-share; fullscreen';
+ const slow=setTimeout(()=>{$('msg').textContent='Mạng hơi chậm, vui lòng chờ thêm. Nếu vẫn không được, mở app trực tiếp.';$('open').hidden=false},12000);
+ f.onload=()=>{clearTimeout(slow);$('wait').hidden=true};
+ f.src=APP;$('app').append(f)};
+const base=location.origin+location.pathname;
+$('url').textContent=base;
+$('ip').onclick=()=>os('ip');$('an').onclick=()=>os('an');
+$('direct').onclick=$('direct2').onclick=start;
+$('cp').onclick=async()=>{let ok=false;try{await navigator.clipboard.writeText(base);ok=true}catch{const r=document.createRange();r.selectNodeContents($('url'));const s=getSelection();s.removeAllRanges();s.addRange(r);try{ok=document.execCommand('copy')}catch{}}
+ $('cp').textContent=ok?'Đã sao chép':'Nhấn giữ link ở trên để sao chép';setTimeout(()=>$('cp').textContent='Sao chép link',2500)};
+let ev;addEventListener('beforeinstallprompt',e=>{e.preventDefault();ev=e;$('inst').hidden=false});
+$('inst').onclick=async()=>{if(!ev)return;ev.prompt();await ev.userChoice;ev=null;$('inst').hidden=true};
+addEventListener('appinstalled',()=>{$('inst').hidden=true});
+os(/android/i.test(ua)?'an':'ip');
+const solo=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true||new URLSearchParams(location.search).has('app');
+if(solo)start();else show(/zalo|FBAN|FBAV/i.test(ua)?'zalo':'land');
+}
+</script></body></html>
