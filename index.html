@@ -44,7 +44,7 @@ li::before{content:counter(a);flex:none;width:28px;height:28px;border-radius:50%
 
 <main class="v" id="zalo" hidden><img src="icon-192.png" alt=""><h1>Mở bằng trình duyệt để thêm app</h1><p>Bấm dấu ••• ở góc trên, chọn mở bằng trình duyệt.</p><p>Hoặc sao chép link này rồi dán vào Safari (iPhone) hay Chrome (Android):</p><p class="u" id="url"></p><button class="b" id="cp">Sao chép link</button><button class="t" id="direct2">Vào app luôn, không cần thêm</button></main>
 
-<div id="app" hidden><div id="wait"><div class="v"><img src="icon-192.png" alt=""><h1>Tiếp nhận chứng từ</h1><p id="msg" role="status">Đang mở app…</p><a class="b" id="open" hidden rel="noreferrer">Mở app trực tiếp</a></div></div></div>
+<div id="app" hidden><div id="wait"><div class="v"><img src="icon-192.png" alt=""><h1>Tiếp nhận chứng từ</h1><p id="msg" role="status">Đang mở app…</p><button class="b" id="again" hidden>Thử lại</button><a class="b" id="open" hidden rel="noreferrer">Mở app trực tiếp</a></div></div></div>
 
 <noscript><p class="v">Vui lòng bật JavaScript để mở app.</p></noscript>
 <script>
@@ -56,7 +56,9 @@ const how={ip:['Mở trang này bằng Safari','Bấm nút Chia sẻ (ô vuông 
 const show=i=>['land','zalo','app'].forEach(x=>$(x).hidden=x!==i);
 const os=o=>{$('ip').setAttribute('aria-pressed',o==='ip');$('an').setAttribute('aria-pressed',o==='an');$('how').replaceChildren(...how[o].map(t=>{const l=document.createElement('li'),s=document.createElement('span');s.textContent=t;l.append(s);return l}))};
 let started=false;
-const start=()=>{show('app');if(started)return;started=true;
+const start=()=>{show('app');if(started)return;
+ if(navigator.onLine===false){$('msg').textContent='Chưa có mạng. Vui lòng bật Wi-Fi hoặc 4G rồi bấm Thử lại.';$('again').hidden=false;return}
+ $('msg').textContent='Đang mở app…';$('again').hidden=true;started=true;
  $('open').href=APP;
  const f=document.createElement('iframe');f.title='Tiếp nhận chứng từ';f.allow='camera; clipboard-write; web-share; fullscreen';
  const slow=setTimeout(()=>{$('msg').textContent='Mạng hơi chậm, vui lòng chờ thêm. Nếu vẫn không được, mở app trực tiếp.';$('open').hidden=false},12000);
@@ -65,7 +67,8 @@ const start=()=>{show('app');if(started)return;started=true;
 const base=location.origin+location.pathname;
 $('url').textContent=base;
 $('ip').onclick=()=>os('ip');$('an').onclick=()=>os('an');
-$('direct').onclick=$('direct2').onclick=start;
+$('direct').onclick=$('direct2').onclick=$('again').onclick=start;
+addEventListener('online',()=>{if(!$('app').hidden&&!started)start()});
 $('cp').onclick=async()=>{let ok=false;try{await navigator.clipboard.writeText(base);ok=true}catch{const r=document.createRange();r.selectNodeContents($('url'));const s=getSelection();s.removeAllRanges();s.addRange(r);try{ok=document.execCommand('copy')}catch{}}
  $('cp').textContent=ok?'Đã sao chép':'Nhấn giữ link ở trên để sao chép';setTimeout(()=>$('cp').textContent='Sao chép link',2500)};
 let ev;addEventListener('beforeinstallprompt',e=>{e.preventDefault();ev=e;$('inst').hidden=false});
